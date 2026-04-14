@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# decodeJwt — decode a JWT token and pretty-print the payload as JSON
+# Usage: decodeJwt <jwt-string>
+
+set -euo pipefail
+
+if [[ $# -lt 1 ]]; then
+  echo "Usage: decodeJwt <jwt-string>" >&2
+  exit 1
+fi
+
+JWT="$1"
+
+# Extract the payload (second segment between the two dots)
+PAYLOAD=$(echo "$JWT" | cut -d'.' -f2)
+
+# JWT uses base64url encoding: replace - with + and _ with /
+# then pad with = to make the length a multiple of 4
+PADDED="$PAYLOAD"
+PADDED="${PADDED//-/+}"
+PADDED="${PADDED//_//}"
+
+# Pad to a multiple of 4
+case $(( ${#PADDED} % 4 )) in
+  2) PADDED="${PADDED}==" ;;
+  3) PADDED="${PADDED}=" ;;
+esac
+
+# Decode and pretty-print
+echo "$PADDED" | base64 -D | jq .
